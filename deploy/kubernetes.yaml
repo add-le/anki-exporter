@@ -1,0 +1,54 @@
+# Runs the exporter in a cluster. Set ANKICONNECT_URL to the machine running Anki:
+# AnkiConnect must listen on the network ("webBindAddress": "0.0.0.0" in its config).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anki-exporter
+  labels:
+    app: anki-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: anki-exporter
+  template:
+    metadata:
+      labels:
+        app: anki-exporter
+    spec:
+      containers:
+        - name: anki-exporter
+          image: ghcr.io/add-le/anki-exporter:0.1
+          env:
+            - name: ANKICONNECT_URL
+              value: http://192.168.1.10:8765
+          ports:
+            - name: metrics
+              containerPort: 9765
+          readinessProbe:
+            httpGet:
+              path: /
+              port: metrics
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: anki-exporter
+  labels:
+    app: anki-exporter
+spec:
+  selector:
+    app: anki-exporter
+  ports:
+    - name: metrics
+      port: 9765
+      targetPort: metrics

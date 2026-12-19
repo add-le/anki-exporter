@@ -1,0 +1,4 @@
+/anki-exporter
+/dist/
+*.test
+*.out
